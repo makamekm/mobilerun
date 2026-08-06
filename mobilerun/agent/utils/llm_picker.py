@@ -34,6 +34,7 @@ SUPPORTED_PROVIDERS = [
     "DeepSeek",
     "OpenRouter",
     "MiniMax",
+    "GigaChat",
 ]
 
 PROVIDER_ALIASES = {
@@ -49,6 +50,8 @@ PROVIDER_ALIASES = {
     "openai_like": "OpenAILike",
     "zai": "ZAI",
     "z.ai": "ZAI",
+    "gigachat": "GigaChat",
+    "giga chat": "GigaChat",
 }
 
 ZAI_GLOBAL_API_BASE = "https://api.z.ai/api/paas/v4"
@@ -488,6 +491,11 @@ def load_llm(provider_name: str, model: str | None = None, **kwargs: Any) -> LLM
         if "base_url" in kwargs and "api_base" not in kwargs:
             kwargs["api_base"] = kwargs.pop("base_url")
         kwargs.setdefault("api_base", ZAI_GLOBAL_API_BASE)
+
+    if provider_name == "GigaChat":
+        from mobilerun.agent.providers.gigachat import load_gigachat
+
+        return load_gigachat(**kwargs)
 
     if provider_name == "DeepSeek":
         import os

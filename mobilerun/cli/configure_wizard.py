@@ -192,8 +192,13 @@ def _prompt_api_key_source(variant: Any) -> str:
 
 def _prompt_api_key_for_variant(variant: Any) -> tuple[str, str]:
     env_slot = VARIANT_ENV_KEY_SLOT.get(variant.id)
+    prompt_label = (
+        "Authorization key"
+        if variant.runtime_provider_name == "GigaChat"
+        else "API key"
+    )
     if not env_slot:
-        return text_prompt("API key", secret=True), "file"
+        return text_prompt(prompt_label, secret=True), "file"
 
     source = _prompt_api_key_source(variant)
     if source == _BACK:
@@ -202,7 +207,7 @@ def _prompt_api_key_for_variant(variant: Any) -> tuple[str, str]:
         return resolve_env_key(env_slot, "env"), "env"
     if source == "file":
         return resolve_env_key(env_slot, "file"), "file"
-    return text_prompt("API key", secret=True), "file"
+    return text_prompt(prompt_label, secret=True), "file"
 
 
 def _prompt_base_url_for_variant(variant: Any) -> str:

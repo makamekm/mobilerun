@@ -111,7 +111,16 @@ You should see confirmation that the Portal is installed and accessible.
 mobilerun configure
 ```
 
-The wizard walks you through choosing a provider, auth method, and model. You can also use provider environment variables such as `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `MINIMAX_API_KEY`.
+The wizard walks you through choosing a provider, auth method, and model. You can also use provider environment variables such as `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GIGACHAT_AUTHORIZATION_KEY`, or `MINIMAX_API_KEY`.
+
+For GigaChat, Mobilerun exchanges the Authorization Key for a short-lived access token at startup. Configure it non-interactively with:
+
+```bash
+mobilerun configure --provider gigachat --auth-mode GIGACHAT_API_PERS \
+  --model GigaChat-2-Pro --api-key "$GIGACHAT_AUTHORIZATION_KEY"
+```
+
+If your system does not trust the Russian Trusted Root CA, download the PEM file using the official GigaChat certificate instructions and set `GIGACHAT_CA_BUNDLE` to its path.
 
 ### 4. Run your first command
 

@@ -50,6 +50,8 @@ class LLMProfile:
             result["credential_path"] = self.credential_path
         # Merge additional kwargs
         result.update(self.kwargs)
+        if self.provider_family == "gigachat" and self.auth_mode:
+            result["scope"] = self.auth_mode
         # OAuth providers handle auth via credential files, not API keys.
         if self.auth_mode == "oauth":
             return result

@@ -6,6 +6,12 @@ from mobilerun.agent.providers.anthropic import (
     ANTHROPIC_OAUTH_DEFAULT_MODEL,
     ANTHROPIC_OAUTH_MODELS,
 )
+from mobilerun.agent.providers.gigachat import (
+    GIGACHAT_API_BASE_URL,
+    GIGACHAT_BUSINESS_MODELS,
+    GIGACHAT_DEFAULT_MODEL,
+    GIGACHAT_MODELS,
+)
 from mobilerun.agent.providers.minimax import MINIMAX_GLOBAL_BASE_URL
 from mobilerun.agent.providers.types import (
     ProviderFamilySpec,
@@ -26,6 +32,9 @@ VARIANT_ENV_KEY_SLOT: dict[str, str] = {
     "ZAI": "zai",
     "ZAI_Coding": "zai",
     "MiniMax": "minimax",
+    "GigaChatPers": "gigachat",
+    "GigaChatB2B": "gigachat",
+    "GigaChatCorp": "gigachat",
 }
 
 OPENAI_MODEL_ALIASES: dict[str, str] = {
@@ -131,6 +140,42 @@ PROVIDER_FAMILIES: tuple[ProviderFamilySpec, ...] = (
                 models=ANTHROPIC_OAUTH_MODELS,
                 credential_path=str(ANTHROPIC_OAUTH_CREDENTIAL_PATH),
             ),
+        ),
+    ),
+    ProviderFamilySpec(
+        id="gigachat",
+        display_name="GigaChat",
+        variants=(
+            ProviderVariantSpec(
+                id="GigaChatPers",
+                runtime_provider_name="GigaChat",
+                auth_mode="GIGACHAT_API_PERS",
+                default_model=GIGACHAT_DEFAULT_MODEL,
+                models=GIGACHAT_MODELS,
+                requires_api_key=True,
+                base_url=GIGACHAT_API_BASE_URL,
+            ),
+            ProviderVariantSpec(
+                id="GigaChatB2B",
+                runtime_provider_name="GigaChat",
+                auth_mode="GIGACHAT_API_B2B",
+                default_model=GIGACHAT_DEFAULT_MODEL,
+                models=GIGACHAT_BUSINESS_MODELS,
+                requires_api_key=True,
+                base_url=GIGACHAT_API_BASE_URL,
+            ),
+            ProviderVariantSpec(
+                id="GigaChatCorp",
+                runtime_provider_name="GigaChat",
+                auth_mode="GIGACHAT_API_CORP",
+                default_model=GIGACHAT_DEFAULT_MODEL,
+                models=GIGACHAT_BUSINESS_MODELS,
+                requires_api_key=True,
+                base_url=GIGACHAT_API_BASE_URL,
+            ),
+        ),
+        notes=(
+            "Authorization Keys are exchanged for a fresh access token when the LLM is loaded.",
         ),
     ),
     ProviderFamilySpec(

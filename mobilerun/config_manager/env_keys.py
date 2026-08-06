@@ -15,6 +15,7 @@ API_KEY_ENV_VARS = {
     "anthropic": "ANTHROPIC_API_KEY",
     "zai": "ZAI_API_KEY",
     "minimax": "MINIMAX_API_KEY",
+    "gigachat": "GIGACHAT_AUTHORIZATION_KEY",
 }
 
 _API_KEYS_SECTION = "apiKeys"
