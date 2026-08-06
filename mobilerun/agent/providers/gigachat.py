@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import base64
+import binascii
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -20,21 +23,218 @@ GIGACHAT_MODELS = (
     "GigaChat-2",
     "GigaChat-3-Ultra",
 )
-GIGACHAT_BUSINESS_MODELS = tuple(
-    model for model in GIGACHAT_MODELS if model != "GigaChat-3-Ultra"
-)
+GIGACHAT_BUSINESS_MODELS = tuple(model for model in GIGACHAT_MODELS if model != "GigaChat-3-Ultra")
 GIGACHAT_SCOPES = (
     "GIGACHAT_API_PERS",
     "GIGACHAT_API_B2B",
     "GIGACHAT_API_CORP",
 )
-GIGACHAT_DEFAULT_CA_BUNDLE = (
-    USER_CONFIG_DIR / "certificates" / "russian_trusted_root_ca_pem.crt"
-)
+GIGACHAT_DEFAULT_CA_BUNDLE = USER_CONFIG_DIR / "certificates" / "russian_trusted_root_ca_pem.crt"
 
 
 class GigaChatAuthenticationError(RuntimeError):
     """Raised when an Authorization Key cannot be exchanged for an access token."""
+
+
+def _decode_openai_image_url(value: Any) -> tuple[bytes, str] | None:
+    if isinstance(value, dict):
+        value = value.get("url")
+    if not isinstance(value, str) or not value.startswith("data:"):
+        return None
+
+    metadata, separator, encoded = value.partition(",")
+    if not separator or ";base64" not in metadata:
+        raise ValueError("GigaChat vision requires a base64 data URL image.")
+    mime_type = metadata[5:].split(";", 1)[0]
+    if not mime_type or mime_type.lower() == "none":
+        mime_type = "image/png"
+    try:
+        return base64.b64decode(encoded, validate=True), mime_type
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("GigaChat vision received invalid base64 image data.") from exc
+
+
+def _clone_json_request(request: httpx.Request, payload: dict[str, Any]) -> httpx.Request:
+    headers = dict(request.headers)
+    headers.pop("content-length", None)
+    headers["content-type"] = "application/json"
+    content = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+    return httpx.Request(
+        method=request.method,
+        url=request.url,
+        headers=headers,
+        content=content,
+        extensions=dict(request.extensions),
+    )
+
+
+def _is_chat_completions_request(request: httpx.Request) -> bool:
+    return request.url.path.rstrip("/").endswith("/chat/completions")
+
+
+def _files_url(request: httpx.Request) -> str:
+    return str(request.url).rsplit("/chat/completions", 1)[0] + "/files"
+
+
+def _image_filename(mime_type: str) -> str:
+    extension = {
+        "image/jpeg": "jpg",
+        "image/webp": "webp",
+        "image/heic": "heic",
+    }.get(mime_type.lower(), "png")
+    return f"mobilerun-screenshot.{extension}"
+
+
+def _extract_image_uploads(payload: dict[str, Any]) -> list[tuple[dict[str, Any], bytes, str]]:
+    uploads: list[tuple[dict[str, Any], bytes, str]] = []
+    for message in payload.get("messages") or []:
+        if not isinstance(message, dict) or not isinstance(message.get("content"), list):
+            continue
+
+        text_parts: list[str] = []
+        for part in message["content"]:
+            if not isinstance(part, dict):
+                continue
+            if part.get("type") == "text" and isinstance(part.get("text"), str):
+                text_parts.append(part["text"])
+                continue
+            if part.get("type") != "image_url":
+                continue
+            decoded = _decode_openai_image_url(part.get("image_url"))
+            if decoded is None:
+                raise ValueError(
+                    "GigaChat vision only supports inline base64 images from Mobilerun."
+                )
+            image, mime_type = decoded
+            uploads.append((message, image, mime_type))
+
+        if any(upload[0] is message for upload in uploads):
+            message["content"] = "\n".join(text_parts) or "Analyze the attached image."
+    return uploads
+
+
+class GigaChatHTTPClient(httpx.Client):
+    """Translate OpenAI image blocks into GigaChat file attachments."""
+
+    def _upload_image(self, request: httpx.Request, image: bytes, mime_type: str) -> str:
+        upload_request = self.build_request(
+            "POST",
+            _files_url(request),
+            headers={
+                "Accept": "application/json",
+                "Authorization": request.headers["Authorization"],
+            },
+            data={"purpose": "general"},
+            files={"file": (_image_filename(mime_type), image, mime_type)},
+        )
+        response = super().send(upload_request)
+        try:
+            response.raise_for_status()
+            file_id = response.json().get("id")
+        finally:
+            response.close()
+        if not isinstance(file_id, str) or not file_id:
+            raise ValueError("GigaChat file upload response did not contain an id.")
+        return file_id
+
+    def _delete_file(self, request: httpx.Request, file_id: str) -> None:
+        delete_request = self.build_request(
+            "POST",
+            f"{_files_url(request)}/{file_id}/delete",
+            headers={
+                "Accept": "application/json",
+                "Authorization": request.headers["Authorization"],
+            },
+        )
+        try:
+            response = super().send(delete_request)
+            response.close()
+        except httpx.HTTPError:
+            pass
+
+    def send(self, request: httpx.Request, *args: Any, **kwargs: Any) -> httpx.Response:
+        file_ids: list[str] = []
+        original_request = request
+        if _is_chat_completions_request(request):
+            payload = json.loads(request.content)
+            uploads = _extract_image_uploads(payload)
+            for message, image, mime_type in uploads:
+                file_id = self._upload_image(original_request, image, mime_type)
+                message.setdefault("attachments", []).append(file_id)
+                file_ids.append(file_id)
+            if uploads:
+                request = _clone_json_request(request, payload)
+
+        try:
+            response = super().send(request, *args, **kwargs)
+            if file_ids and kwargs.get("stream"):
+                response.read()
+            return response
+        finally:
+            for file_id in file_ids:
+                self._delete_file(original_request, file_id)
+
+
+class AsyncGigaChatHTTPClient(httpx.AsyncClient):
+    """Async variant of the GigaChat attachment translating client."""
+
+    async def _upload_image(self, request: httpx.Request, image: bytes, mime_type: str) -> str:
+        upload_request = self.build_request(
+            "POST",
+            _files_url(request),
+            headers={
+                "Accept": "application/json",
+                "Authorization": request.headers["Authorization"],
+            },
+            data={"purpose": "general"},
+            files={"file": (_image_filename(mime_type), image, mime_type)},
+        )
+        response = await super().send(upload_request)
+        try:
+            response.raise_for_status()
+            file_id = response.json().get("id")
+        finally:
+            await response.aclose()
+        if not isinstance(file_id, str) or not file_id:
+            raise ValueError("GigaChat file upload response did not contain an id.")
+        return file_id
+
+    async def _delete_file(self, request: httpx.Request, file_id: str) -> None:
+        delete_request = self.build_request(
+            "POST",
+            f"{_files_url(request)}/{file_id}/delete",
+            headers={
+                "Accept": "application/json",
+                "Authorization": request.headers["Authorization"],
+            },
+        )
+        try:
+            response = await super().send(delete_request)
+            await response.aclose()
+        except httpx.HTTPError:
+            pass
+
+    async def send(self, request: httpx.Request, *args: Any, **kwargs: Any) -> httpx.Response:
+        file_ids: list[str] = []
+        original_request = request
+        if _is_chat_completions_request(request):
+            payload = json.loads(request.content)
+            uploads = _extract_image_uploads(payload)
+            for message, image, mime_type in uploads:
+                file_id = await self._upload_image(original_request, image, mime_type)
+                message.setdefault("attachments", []).append(file_id)
+                file_ids.append(file_id)
+            if uploads:
+                request = _clone_json_request(request, payload)
+
+        try:
+            response = await super().send(request, *args, **kwargs)
+            if file_ids and kwargs.get("stream"):
+                await response.aread()
+            return response
+        finally:
+            for file_id in file_ids:
+                await self._delete_file(original_request, file_id)
 
 
 def _resolve_ca_bundle(ca_bundle_file: str | os.PathLike[str] | None) -> str | bool:
@@ -116,15 +316,11 @@ def exchange_gigachat_access_token(
 
 def load_gigachat(**kwargs: Any) -> LLM:
     """Create an OpenAI-compatible GigaChat LLM with a fresh access token."""
-    authorization_key = kwargs.pop("authorization_key", None) or kwargs.pop(
-        "api_key", None
-    )
+    authorization_key = kwargs.pop("authorization_key", None) or kwargs.pop("api_key", None)
     if not authorization_key:
         authorization_key = os.environ.get("GIGACHAT_AUTHORIZATION_KEY", "")
 
-    scope = kwargs.pop("scope", None) or os.environ.get(
-        "GIGACHAT_SCOPE", "GIGACHAT_API_PERS"
-    )
+    scope = kwargs.pop("scope", None) or os.environ.get("GIGACHAT_SCOPE", "GIGACHAT_API_PERS")
     ca_bundle_file = kwargs.pop("ca_bundle_file", None)
     verify = _resolve_ca_bundle(ca_bundle_file)
     access_token = exchange_gigachat_access_token(
@@ -133,11 +329,7 @@ def load_gigachat(**kwargs: Any) -> LLM:
         ca_bundle_file=ca_bundle_file,
     )
 
-    api_base = (
-        kwargs.pop("api_base", None)
-        or kwargs.pop("base_url", None)
-        or GIGACHAT_API_BASE_URL
-    )
+    api_base = kwargs.pop("api_base", None) or kwargs.pop("base_url", None) or GIGACHAT_API_BASE_URL
     timeout = float(kwargs.get("timeout") or 60.0)
     kwargs.setdefault("model", GIGACHAT_DEFAULT_MODEL)
     kwargs.setdefault("context_window", 128_000)
@@ -150,7 +342,7 @@ def load_gigachat(**kwargs: Any) -> LLM:
     return OpenAILike(
         api_key=access_token,
         api_base=api_base,
-        http_client=httpx.Client(verify=verify, timeout=timeout),
-        async_http_client=httpx.AsyncClient(verify=verify, timeout=timeout),
+        http_client=GigaChatHTTPClient(verify=verify, timeout=timeout),
+        async_http_client=AsyncGigaChatHTTPClient(verify=verify, timeout=timeout),
         **{key: value for key, value in kwargs.items() if value is not None},
     )

@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import asyncio
+import base64
+import json
+
 import httpx
 import pytest
 
@@ -8,6 +12,8 @@ import mobilerun.config_manager.config_manager as config_manager_module
 from mobilerun.agent.providers.gigachat import (
     GIGACHAT_API_BASE_URL,
     GIGACHAT_DEFAULT_MODEL,
+    AsyncGigaChatHTTPClient,
+    GigaChatHTTPClient,
     exchange_gigachat_access_token,
 )
 from mobilerun.agent.providers.registry import resolve_provider_variant
@@ -126,6 +132,89 @@ def test_gigachat_loader_reuses_openai_compatible_transport(monkeypatch) -> None
     assert llm.api_base == GIGACHAT_API_BASE_URL
     assert llm.metadata.context_window == 128_000
     assert llm.metadata.is_function_calling_model is False
+
+
+def _vision_request_body() -> dict:
+    image = base64.b64encode(b"\x89PNG\r\n\x1a\nimage").decode()
+    return {
+        "model": "GigaChat-2-Pro",
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "What is shown?"},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:None;base64,{image}"},
+                    },
+                ],
+            }
+        ],
+    }
+
+
+def test_gigachat_http_client_uploads_openai_image_as_attachment() -> None:
+    seen_paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_paths.append(request.url.path)
+        if request.url.path == "/v1/files":
+            assert b"mobilerun-screenshot.png" in request.content
+            return httpx.Response(200, request=request, json={"id": "image-file-id"})
+        if request.url.path == "/v1/files/image-file-id/delete":
+            return httpx.Response(200, request=request, json={"deleted": True})
+        payload = json.loads(request.content)
+        message = payload["messages"][0]
+        assert message["content"] == "What is shown?"
+        assert message["attachments"] == ["image-file-id"]
+        return httpx.Response(200, request=request, json={"choices": []})
+
+    with GigaChatHTTPClient(transport=httpx.MockTransport(handler)) as client:
+        response = client.post(
+            f"{GIGACHAT_API_BASE_URL}/chat/completions",
+            headers={"Authorization": "Bearer token"},
+            json=_vision_request_body(),
+        )
+
+    assert response.status_code == 200
+    assert seen_paths == [
+        "/v1/files",
+        "/v1/chat/completions",
+        "/v1/files/image-file-id/delete",
+    ]
+
+
+def test_async_gigachat_http_client_uploads_image_as_attachment() -> None:
+    async def run_test() -> tuple[httpx.Response, list[str]]:
+        seen_paths: list[str] = []
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            seen_paths.append(request.url.path)
+            if request.url.path == "/v1/files":
+                return httpx.Response(200, request=request, json={"id": "async-file-id"})
+            if request.url.path == "/v1/files/async-file-id/delete":
+                return httpx.Response(200, request=request, json={"deleted": True})
+            payload = json.loads(request.content)
+            assert payload["messages"][0]["attachments"] == ["async-file-id"]
+            assert payload["messages"][0]["content"] == "What is shown?"
+            return httpx.Response(200, request=request, json={"choices": []})
+
+        transport = httpx.MockTransport(handler)
+        async with AsyncGigaChatHTTPClient(transport=transport) as client:
+            response = await client.post(
+                f"{GIGACHAT_API_BASE_URL}/chat/completions",
+                headers={"Authorization": "Bearer token"},
+                json=_vision_request_body(),
+            )
+        return response, seen_paths
+
+    response, seen_paths = asyncio.run(run_test())
+    assert response.status_code == 200
+    assert seen_paths == [
+        "/v1/files",
+        "/v1/chat/completions",
+        "/v1/files/async-file-id/delete",
+    ]
 
 
 def test_gigachat_oauth_error_does_not_echo_authorization_key(monkeypatch) -> None:
