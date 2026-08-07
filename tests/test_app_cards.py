@@ -81,6 +81,22 @@ class AppCardsTest(unittest.TestCase):
         self.assertIn("Search", app_card)
         self.assertIn("compose", app_card)
 
+    def test_local_provider_loads_telegram_guidance_for_supported_packages(self):
+        async def run():
+            provider = LocalAppCardProvider("config/app_cards")
+            return await asyncio.gather(
+                provider.load_app_card("org.telegram.messenger"),
+                provider.load_app_card("org.telegram.messenger.web"),
+            )
+
+        app_cards = asyncio.run(run())
+
+        for app_card in app_cards:
+            self.assertIn("Telegram App Guide", app_card)
+            self.assertIn("Do not use the Enter system button", app_card)
+            self.assertIn("non-editable message item", app_card)
+            self.assertIn("global search", app_card)
+
     def test_app_card_readme_uses_current_provider_api(self):
         readme = Path("mobilerun/config/app_cards/README.md").read_text(
             encoding="utf-8"

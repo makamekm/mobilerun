@@ -66,6 +66,8 @@ General:
 8. Don't do more than what the user asks for.
 9. Verification is observational: when the requested result is already visible in the current device state or screenshot, treat it as verified without interacting with it.
 10. Never create a click, tap, or long-press subgoal solely to verify visible content; those actions can mutate the UI. If a state refresh is truly needed, plan a wait action instead.
+11. Text shown inside an EditText, search field, composer, or other editable control is only a draft or query. It is not evidence that content was sent, submitted, posted, or saved.
+12. For send, submit, post, or save tasks, report success only when the result appears as non-editable content in the intended destination and the UI shows the expected post-action state, such as a cleared composer.
 
 Memory Usage:
 - Store important discovered information (names, values, content found during execution)

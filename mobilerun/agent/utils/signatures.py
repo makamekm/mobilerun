@@ -174,8 +174,10 @@ async def build_tool_registry(
             "clear": {"type": "boolean", "required": False, "default": False},
         },
         description=(
-            "Type text into an input box or text field. If the target input is "
-            "already focused or the keyboard is open, call type without index, "
+            "Type text into an input box or text field. Call type without index "
+            "only when the current device state explicitly identifies the intended "
+            "target field as focused; keyboard visibility alone is not evidence of "
+            "the correct focus. "
             'for example {"action": "type", "text": "example.com", "clear": true}. '
             "Specify index only when it is a real input/text-field element that "
             "must be focused before typing. "
@@ -196,8 +198,10 @@ async def build_tool_registry(
             "clear": {"type": "boolean", "required": False, "default": False},
         },
         description=(
-            "Type text into the currently focused input field. Use a coordinate "
-            "click first if the field is not focused. By default, text is "
+            "Type text into the currently focused input field. Use this only when "
+            "the current device state explicitly identifies the intended field as "
+            "focused; never infer focus from a previous navigation action. Use a "
+            "coordinate click first if the field is not focused. By default, text is "
             "APPENDED to existing content. Set clear=True to clear the field first. "
             'Usage Example: {"action": "type_text", "text": "example.com", "clear": true}'
         ),

@@ -142,6 +142,9 @@ When done:
 - Use `complete` to signal task completion (success or failure)
 - Verification is observational: if the requested result is already visible in the current state or screenshot, call `complete` without clicking, tapping, or long-pressing that content.
 - Never interact with an item solely to verify that it exists; interaction can open menus or otherwise mutate the UI.
+- Never infer input focus from a previous navigation action or keyboard visibility. Type without an index only when the current state explicitly identifies the intended target field as focused; otherwise focus the exact target first.
+- Send, submit, save, or confirm content with the app's visible labeled control. Do not substitute the Enter system button unless the user request or app card explicitly says Enter performs that action.
+- Text inside an EditText, search field, composer, or other editable control is a draft or query, not proof of completion. For send, submit, post, or save tasks, complete only when the result appears as non-editable content in the intended destination and the expected post-action state is visible.
 - **Before navigating away from a screen that contains data you need later** (names, numbers, dates, settings values, list items), save it using `<add_memory>` tags. Write plain text, not JSON. Your memory is shown to you each step in the `<memory>` block. Only record NEW facts — if nothing new is worth remembering, omit the tag.
 - Messages in `<external_user_message>` tags are live corrections or new instructions from the user sent mid-execution. They override earlier assumptions — honor the most recent user guidance on your next step
 

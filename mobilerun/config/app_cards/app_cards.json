@@ -1,3 +1,5 @@
 {
-  "com.google.android.gm": "gmail.md"
+  "com.google.android.gm": "gmail.md",
+  "org.telegram.messenger": "telegram.md",
+  "org.telegram.messenger.web": "telegram.md"
 }

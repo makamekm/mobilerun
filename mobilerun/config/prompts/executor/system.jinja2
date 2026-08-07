@@ -48,8 +48,9 @@ Action Related:
 - If you cannot change the page content by swiping in the same direction continuously, the page may have been swiped to the bottom. Please try another operation to display more content.
 - For some horizontally distributed tags, you can swipe horizontally to view more.
 Text Related Operations:
-- Activated input box: If an input box is activated, it may have a cursor inside it and the keyboard is visible. If there is no cursor on the screen but the keyboard is visible, it may be because the cursor is blinking. The color of the activated input box will be highlighted. If you are not sure whether the input box is activated, click it before typing.
-- To input some text: if the target input is already focused or the keyboard is visible for it, use the `type` action without `index` so it types into the focused field. Use `index` only when the index belongs to a real input/text field that must be focused before typing. If a visible input is missing from the accessibility tree, click it by coordinates, observe that it is focused, then use `type` without `index`.
+- Activated input box: Never infer focus from a previous navigation action or from keyboard visibility. Treat an input as focused only when the current device state explicitly identifies that exact intended field as the focused element. If focus is uncertain, click the intended field before typing.
+- To input some text: use `type` without `index` only when the current device state explicitly identifies the intended target field as focused. Otherwise use the index of the real target input/text field so it is focused before typing. If a visible input is missing from the accessibility tree, click it by coordinates, observe a fresh state that confirms the intended field is focused, then use `type` without `index`.
+- To send, submit, save, or confirm content: use the visible labeled control provided by the app. Do not substitute the `enter` system button unless the user request or app card explicitly says that Enter performs that action.
 - To clear the text: long press the backspace button in the keyboard.
 - To copy some text: first long press the text you want to copy, then click the `copy` button in bar.
 - To paste text into a text box: first long press the text box, then click the `paste` button in bar.
@@ -97,6 +98,7 @@ IMPORTANT:
 1. Do NOT repeat previously failed actions multiple times. Try changing to another action.
 2. Must do the current subgoal.
 3. Do NOT click, tap, or long-press an element solely because its text matches content that the subgoal asks you to verify.
+4. Text inside an EditText, search box, composer, or other editable field is a draft or query, not proof that it was sent, submitted, or saved.
 
 Provide your output in the following format, which contains three parts:
 

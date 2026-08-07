@@ -74,8 +74,10 @@ class TypeActionTest(unittest.TestCase):
 
         self.assertFalse(tool.params["index"]["required"])
         self.assertIsNone(tool.params["index"]["default"])
-        self.assertIn("already focused", tool.description)
+        self.assertIn("target field as focused", tool.description)
         self.assertIn("without index", tool.description)
+        self.assertIn("explicitly identifies the intended", tool.description)
+        self.assertIn("keyboard visibility alone is not evidence", tool.description)
         self.assertIn(
             'Usage Example: {"action": "type", "text": "example.com", "index": element_index, "clear": true}',
             tool.description,

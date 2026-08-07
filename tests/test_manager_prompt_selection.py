@@ -160,6 +160,8 @@ def test_manager_prompts_treat_visible_verification_as_observational(template_pa
     assert "Verification is observational" in prompt
     assert "Never create a click, tap, or long-press subgoal" in prompt
     assert "plan a wait action instead" in prompt
+    assert "inside an EditText, search field, composer" in prompt
+    assert "result appears as non-editable content" in prompt
 
 
 @pytest.mark.parametrize(
@@ -182,6 +184,9 @@ def test_action_prompts_do_not_mutate_ui_to_verify_visible_content(
 
     assert "Verification is observational" in prompt
     assert expected_rule in prompt
+    assert "Never infer input focus" in prompt or "Never infer focus" in prompt
+    assert "Do not substitute" in prompt
+    assert "inside an EditText, search" in prompt
 
 
 @pytest.mark.parametrize(
