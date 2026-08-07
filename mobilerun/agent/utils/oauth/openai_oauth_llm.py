@@ -33,6 +33,8 @@ import httpx
 from llama_index.core.base.llms.types import (
     ChatMessage,
     ChatResponse,
+    ChatResponseAsyncGen,
+    ChatResponseGen,
     LLMMetadata,
     MessageRole,
 )
@@ -1103,3 +1105,40 @@ class OpenAIOAuth(OpenAI):
             raw=response,
             additional_kwargs={},
         )
+
+    def _stream_chat(
+        self, messages: list[ChatMessage], **kwargs: Any
+    ) -> ChatResponseGen:
+        """Keep LlamaIndex streaming calls on the Codex Responses API.
+
+        The inherited OpenAI implementation targets ``/chat/completions``, which
+        is not supported by ChatGPT Codex OAuth. ``_chat`` already consumes the
+        Responses API stream, so expose its final text as one LlamaIndex chunk.
+        """
+        response = self._chat(messages, **kwargs)
+
+        def gen() -> ChatResponseGen:
+            yield ChatResponse(
+                message=response.message,
+                delta=response.message.content or "",
+                raw=response.raw,
+                additional_kwargs=response.additional_kwargs,
+            )
+
+        return gen()
+
+    async def _astream_chat(
+        self, messages: list[ChatMessage], **kwargs: Any
+    ) -> ChatResponseAsyncGen:
+        """Async counterpart of :meth:`_stream_chat` using Responses API."""
+        response = await self._achat(messages, **kwargs)
+
+        async def gen() -> ChatResponseAsyncGen:
+            yield ChatResponse(
+                message=response.message,
+                delta=response.message.content or "",
+                raw=response.raw,
+                additional_kwargs=response.additional_kwargs,
+            )
+
+        return gen()

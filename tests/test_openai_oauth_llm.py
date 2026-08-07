@@ -1,8 +1,10 @@
+import asyncio
 import json
 
 import pytest
 from llama_index.core.base.llms.types import (
     ChatMessage,
+    ChatResponse,
     MessageRole,
     TextBlock,
     ToolCallBlock,
@@ -150,3 +152,34 @@ def test_openai_oauth_preserves_text_and_serializes_tool_arguments(tmp_path) -> 
     assert json.loads(tool_item["arguments"]) == {"package": "com.android.settings"}
     assert tool_item["call_id"] == "call-1"
     assert tool_item["name"] == "start_app"
+
+
+def test_openai_oauth_async_stream_uses_responses_chat_path(
+    tmp_path, monkeypatch
+) -> None:
+    llm = _offline_oauth_llm(tmp_path)
+    calls = []
+
+    async def fake_achat(messages, **kwargs):
+        calls.append((messages, kwargs))
+        return ChatResponse(
+            message=ChatMessage(role=MessageRole.ASSISTANT, content="Minecraft"),
+            raw={"id": "response-1"},
+            additional_kwargs={},
+        )
+
+    monkeypatch.setattr(llm, "_achat", fake_achat)
+
+    async def collect_chunks():
+        return [
+            chunk
+            async for chunk in await llm._astream_chat(
+                [ChatMessage(role=MessageRole.USER, content="Analyze the screen")]
+            )
+        ]
+
+    chunks = asyncio.run(collect_chunks())
+
+    assert len(calls) == 1
+    assert len(chunks) == 1
+    assert chunks[0].delta == "Minecraft"
