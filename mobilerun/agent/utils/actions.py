@@ -210,7 +210,7 @@ async def click(index: int, *, ctx: "ActionContext") -> ActionResult:
     """Click the element with the given index."""
     try:
         pre_ui = await _macro_pre_ui(ctx)
-        x, y = ctx.ui.get_element_coords(index)
+        x, y = ctx.ui.get_clear_point(index)
         await ctx.driver.tap(x, y)
         _record_macro_action(
             ctx,

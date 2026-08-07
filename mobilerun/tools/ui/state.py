@@ -116,7 +116,9 @@ class UIState:
     def get_clear_point(self, index: int) -> Tuple[int, int]:
         """Find a tap point for *index* that avoids overlapping elements.
 
-        Falls back to the centre if no clear point exists.
+        Ancestor containers and descendants of the target are part of the
+        target's own hit area, so they are ignored. Partially overlapping
+        siblings are treated as blockers regardless of their index ordering.
         """
         element = self._find_by_index(self.elements, index)
         if element is None:
@@ -127,16 +129,33 @@ class UIState:
             raise ValueError(f"Element {index} has no bounds")
 
         target_bounds = tuple(map(int, bounds_str.split(",")))
+        target_descendants = {
+            id(descendant)
+            for descendant in self._collect_all(element.get("children", []))
+        }
 
         all_elements = self._collect_all(self.elements)
         blockers = []
         for el in all_elements:
-            el_idx = el.get("index")
+            if el is element or id(el) in target_descendants:
+                continue
+
             el_bounds_str = el.get("bounds")
-            if el_idx is not None and el_idx > index and el_bounds_str:
-                el_bounds = tuple(map(int, el_bounds_str.split(",")))
-                if rects_overlap(target_bounds, el_bounds):
-                    blockers.append(el_bounds)
+            if not el_bounds_str:
+                continue
+
+            el_bounds = tuple(map(int, el_bounds_str.split(",")))
+            contains_target = (
+                el_bounds[0] <= target_bounds[0]
+                and el_bounds[1] <= target_bounds[1]
+                and el_bounds[2] >= target_bounds[2]
+                and el_bounds[3] >= target_bounds[3]
+            )
+            if contains_target:
+                continue
+
+            if rects_overlap(target_bounds, el_bounds):
+                blockers.append(el_bounds)
 
         point = find_clear_point(target_bounds, blockers)
         if point is None:

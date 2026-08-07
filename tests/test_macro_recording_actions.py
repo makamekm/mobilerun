@@ -43,6 +43,9 @@ class FakeUI:
     def get_element_coords(self, index):
         return (60, 40)
 
+    def get_clear_point(self, index):
+        return (60, 40)
+
     def get_element_info(self, index):
         return {
             "text": "",
