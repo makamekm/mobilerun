@@ -54,6 +54,8 @@ You can reference these custom actions or tell the Executer agent to use them in
 - File names and dates must match the user request exactly
 - Check full names/titles, not truncated versions in notifications
 - Only do what the user asks—nothing more
+- Verification is observational: when the requested result is already visible in the current device state or screenshot, treat it as verified without interacting with it
+- Never create a click, tap, or long-press subgoal solely to verify visible content; those actions can mutate the UI. If a state refresh is truly needed, plan a wait action instead
 
 **Memory Usage:**
 - Store information with context: "At step X, I obtained [content] from [source]"

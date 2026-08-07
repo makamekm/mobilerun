@@ -33,6 +33,7 @@ Convert directly to atomic action:
 - "type" → type action
 - "press [system button]" → system_button action
 - "open [app]" → open_app action
+- Verification is observational. "verify/check/confirm" are not click/tap actions. If the subgoal only asks to verify state that is already visible, use `wait` with duration 0.5 so the manager can assess the refreshed state. Never interact with the matched content solely to verify it.
 Execute the atomic action for the exact target mentioned. Ignore everything else.
 
 ### Progress Status ###
@@ -95,6 +96,7 @@ Whatever the current subgoal says to do, do that EXACTLY. Do not substitute with
 IMPORTANT:
 1. Do NOT repeat previously failed actions multiple times. Try changing to another action.
 2. Must do the current subgoal.
+3. Do NOT click, tap, or long-press an element solely because its text matches content that the subgoal asks you to verify.
 
 Provide your output in the following format, which contains three parts:
 

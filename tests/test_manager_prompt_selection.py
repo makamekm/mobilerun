@@ -147,6 +147,44 @@ def test_default_manager_prompts_keep_examples_without_cardinality_rules(
 
 
 @pytest.mark.parametrize(
+    "template_path",
+    (
+        "mobilerun/config/prompts/manager/system.jinja2",
+        "mobilerun/config/prompts/manager/rev1.jinja2",
+        "mobilerun/config/prompts/manager/stateless.jinja2",
+    ),
+)
+def test_manager_prompts_treat_visible_verification_as_observational(template_path):
+    prompt = (REPO_ROOT / template_path).read_text(encoding="utf-8")
+
+    assert "Verification is observational" in prompt
+    assert "Never create a click, tap, or long-press subgoal" in prompt
+    assert "plan a wait action instead" in prompt
+
+
+@pytest.mark.parametrize(
+    ("template_path", "expected_rule"),
+    (
+        (
+            "mobilerun/config/prompts/executor/system.jinja2",
+            "Do NOT click, tap, or long-press an element solely",
+        ),
+        (
+            "mobilerun/config/prompts/fast_agent/system.jinja2",
+            "Never interact with an item solely to verify that it exists",
+        ),
+    ),
+)
+def test_action_prompts_do_not_mutate_ui_to_verify_visible_content(
+    template_path, expected_rule
+):
+    prompt = (REPO_ROOT / template_path).read_text(encoding="utf-8")
+
+    assert "Verification is observational" in prompt
+    assert expected_rule in prompt
+
+
+@pytest.mark.parametrize(
     ("system_prompt", "expected_prompt"),
     [
         (DEFAULT_MANAGER_SYSTEM_PROMPT, None),

@@ -43,6 +43,8 @@ General:
 6. Make sure names and titles are not cutoff. If the request is to check who sent a message, make sure to check the message sender's full name not just what appears in the notification because it might be cut off.
 7. Dates and file names must match the user query exactly.
 8. Don't do more than what the user asks for.
+9. Verification is observational: when the requested result is already visible in the current device state or screenshot, treat it as verified without interacting with it.
+10. Never create a click, tap, or long-press subgoal solely to verify visible content; those actions can mutate the UI. If a state refresh is truly needed, plan a wait action instead.
 Memory Usage:
 - Always include step context: "At step [number], I obtained [actual content] from [source]"
 - Store the actual content you observe, not just references (e.g., store full recipe text, not "found recipes")
