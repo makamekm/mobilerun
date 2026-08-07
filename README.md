@@ -12,8 +12,6 @@
 <div align="center">
 
 <a href="https://docs.mobilerun.ai">📕 Documentation</a>
-·
-<a href="https://cloud.mobilerun.ai">☁️ Mobilerun Cloud</a>
 
 [![GitHub stars](https://img.shields.io/github/stars/droidrun/mobilerun?style=social)](https://github.com/droidrun/mobilerun/stargazers)
 [![mobilerun.ai](https://img.shields.io/badge/mobilerun.ai-white)](https://mobilerun.ai)
@@ -53,8 +51,6 @@
 - 🐍 Extend agents with custom tools, structured output, app cards, and credentials
 - 📸 Combine accessibility trees with screenshots for visual understanding
 - 🫆 Trace execution with Arize Phoenix or Langfuse
-
-Use the framework when you want to run the agent on your machine. Use [Mobilerun Cloud](https://cloud.mobilerun.ai) when you want a ready-to-go solution for your local phones or cloud-hosted virtual/physical phones, managed infrastructure, and API-driven device workflows without running the agent on your local machine. [Check out our benchmark results](https://mobilerun.ai/benchmark).
 
 ## 📦 Installation
 
@@ -155,29 +151,6 @@ Read the full [framework documentation](https://docs.mobilerun.ai/framework/quic
 - **App cards and custom tools:** Add app-specific guidance to make agent perform better on your use-cases.
 - **Docker:** Run Mobilerun in a container for repeatable local environments.
 
-## ☁️ Framework vs Cloud
-
-| | Mobilerun Framework | Mobilerun Cloud |
-| --- | --- | --- |
-| Best for | Running agents locally on your own machine and devices | Ready-to-go local phone control, hosted real or virtual devices, API workflows, and managed device operations |
-| Runtime | Your machine  | Mobilerun-managed infrastructure |
-| Interface | CLI, Docker, and Python API | Dashboard, REST API, SDKs, and hosted devices |
-
-Use the framework when you want full local control of the agent runtime. Use [Mobilerun Cloud](https://cloud.mobilerun.ai) when you want managed devices, fleet workflows, or cloud APIs without running the agent locally. Learn more in the [framework overview](https://docs.mobilerun.ai/framework/overview) and the [cloud docs](https://docs.mobilerun.ai).
-
-### Which should I choose?
-
-- Choose **Mobilerun Framework** for local agent execution and code-level control.
-- Choose **Mobilerun Cloud** for managed phones, APIs, and scale without running agents locally.
-
-### Cloud Device Types
-
-| Device type | What it is | Best for |
-| --- | --- | --- |
-| Personal | Your own hardware connected to Mobilerun Cloud | Quick automation on devices you own |
-| Cloud Phone (Hosted) | Instantly available cloud-hosted phone | Scalable hosted automation |
-| Physical Phone (Hosted) | Real hardware with stronger identity characteristics | Workflows that need high device authenticity and trust |
-
 ## 🎬 Demo Videos
 
 ### Book accommodation from a prompt
@@ -216,7 +189,6 @@ Shows a short recurring mobile workflow that can be automated from a prompt.
 ## 📚 Documentation
 
 - [Framework quickstart](https://docs.mobilerun.ai/framework/quickstart)
-- [Mobilerun cloud quickstart](https://docs.mobilerun.ai/quickstart)
 - [Device setup](https://docs.mobilerun.ai/framework/guides/device-setup)
 - [CLI guide](https://docs.mobilerun.ai/framework/guides/cli)
 - [SDK reference](https://docs.mobilerun.ai/framework/sdk/reference)

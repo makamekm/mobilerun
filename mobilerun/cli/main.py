@@ -29,8 +29,6 @@ from mobilerun_core_local.driver.android.portal import (
 from mobilerun_core_local.driver.ios import discover_ios_device, validate_ios_portal_url
 from mobilerun_core_local.driver.visual_remote import VISUAL_REMOTE_CONNECTION
 from rich.console import Console
-from rich.panel import Panel
-from rich.text import Text
 
 from mobilerun import MobileAgent, ResultEvent
 from mobilerun.agent.external import list_agents
@@ -134,22 +132,6 @@ async def run_command(
         bool: True if the task completed successfully, False otherwise.
     """
     config = ConfigLoader.load(config_path)
-
-    # Print cloud link in a box
-    if config.logging.rich_text:
-        cloud_text = Text()
-        cloud_text.append("✨ Try Mobilerun Cloud: ", style="bold cyan")
-        cloud_text.append(
-            "https://cloud.mobilerun.ai/sign-in", style="bold blue underline"
-        )
-        cloud_panel = Panel(
-            cloud_text,
-            border_style="cyan",
-            padding=(0, 1),
-        )
-        console.print(cloud_panel)
-    else:
-        console.print("\n✨ Try Mobilerun Cloud: https://cloud.mobilerun.ai/sign-in\n")
 
     # Initialize logging
     debug_mode = debug if debug is not None else config.logging.debug

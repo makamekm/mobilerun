@@ -79,6 +79,43 @@ class RunCliVisionOnlyTest(unittest.TestCase):
         self.assertIn("visual-remote", result.output)
         self.assertNotIn("--" + "connection", result.output)
 
+    def test_run_command_does_not_emit_cloud_promotion(self):
+        class FakeHandler:
+            async def stream_events(self):
+                if False:
+                    yield None
+
+            def __await__(self):
+                async def done():
+                    return SimpleNamespace(success=True)
+
+                return done().__await__()
+
+        class FakeAgent:
+            def __init__(self, **kwargs):
+                pass
+
+            def run(self):
+                return FakeHandler()
+
+        config = MobileConfig.from_dict(
+            {
+                "device": {"control_backend": "visual-remote"},
+                "logging": {"rich_text": False},
+            }
+        )
+
+        with (
+            patch("mobilerun.cli.main.ConfigLoader.load", return_value=config),
+            patch("mobilerun.cli.main.MobileAgent", FakeAgent),
+            patch("mobilerun.cli.main.console.print") as console_print,
+        ):
+            success = asyncio.run(run_command("Check Wi-Fi", debug=False))
+
+        self.assertTrue(success)
+        rendered_calls = " ".join(str(call) for call in console_print.call_args_list)
+        self.assertNotIn("cloud.mobilerun.ai", rendered_calls)
+
     def test_run_command_skips_ios_portal_discovery_for_visual_remote(self):
         created_agents = []
 
